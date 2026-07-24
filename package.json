@@ -1,0 +1,36 @@
+{
+  "name": "tft-demo-web",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "check-types": "turbo run check-types",
+    "dev:web": "turbo run dev -F web",
+    "dev:server": "turbo run dev -F server",
+    "db:push": "turbo run db:push -F @tft-demo-web/db",
+    "db:studio": "turbo run db:studio -F @tft-demo-web/db",
+    "db:generate": "turbo run db:generate -F @tft-demo-web/db",
+    "db:migrate": "turbo run db:migrate -F @tft-demo-web/db",
+    "db:start": "turbo run db:start -F @tft-demo-web/db",
+    "db:watch": "turbo run db:watch -F @tft-demo-web/db",
+    "db:stop": "turbo run db:stop -F @tft-demo-web/db",
+    "db:down": "turbo run db:down -F @tft-demo-web/db"
+  },
+  "dependencies": {
+    "@tft-demo-web/env": "*",
+    "dotenv": "^17.4.2",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tft-demo-web/config": "*",
+    "@types/node": "^22.13.14",
+    "turbo": "^2.10.2",
+    "typescript": "^6"
+  },
+  "packageManager": "npm@11.6.2"
+}
