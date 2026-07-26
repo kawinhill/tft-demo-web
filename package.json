@@ -13,6 +13,7 @@
     "dev:web": "turbo run dev -F web",
     "dev:server": "turbo run dev -F server",
     "db:push": "turbo run db:push -F @tft-demo-web/db",
+    "db:seed": "turbo run db:seed -F @tft-demo-web/db",
     "db:studio": "turbo run db:studio -F @tft-demo-web/db",
     "db:generate": "turbo run db:generate -F @tft-demo-web/db",
     "db:migrate": "turbo run db:migrate -F @tft-demo-web/db",

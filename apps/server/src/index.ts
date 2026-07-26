@@ -1,11 +1,11 @@
 import { createContext } from "@tft-demo-web/api/context";
 import { appRouter } from "@tft-demo-web/api/routers/index";
-import { auth } from "@tft-demo-web/auth";
 import { env } from "@tft-demo-web/env/server";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
+
+import { authRouter } from "./routes/auth";
 
 const app = express();
 
@@ -18,7 +18,7 @@ app.use(
   }),
 );
 
-app.all("/api/auth{/*path}", toNodeHandler(auth));
+app.use("/api/auth", authRouter);
 
 app.use(
   "/trpc",
@@ -27,8 +27,6 @@ app.use(
     createContext,
   }),
 );
-
-app.use(express.json());
 
 app.get("/", (_req, res) => {
   res.status(200).send("OK");

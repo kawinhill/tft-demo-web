@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@tft-demo-web/ui/components/button";
 import {
   DropdownMenu,
@@ -12,11 +13,12 @@ import { Skeleton } from "@tft-demo-web/ui/components/skeleton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-import { authClient } from "@/lib/auth-client";
+import { sessionQueryKey, signOut, useSession } from "@/lib/auth-client";
 
 export default function UserMenu() {
   const router = useRouter();
-  const { data: session, isPending } = authClient.useSession();
+  const queryClient = useQueryClient();
+  const { data: session, isPending } = useSession();
 
   if (isPending) {
     return <Skeleton className="h-9 w-24" />;
@@ -35,21 +37,21 @@ export default function UserMenu() {
       <DropdownMenuTrigger render={<Button variant="outline" />}>
         {session.user.name}
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="bg-card">
+      <DropdownMenuContent className="min-w-56 bg-card">
         <DropdownMenuGroup>
           <DropdownMenuLabel>My Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem>{session.user.email}</DropdownMenuItem>
+          <DropdownMenuItem className="min-w-0">
+            <span className="truncate" title={session.user.email}>
+              {session.user.email}
+            </span>
+          </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => {
-              authClient.signOut({
-                fetchOptions: {
-                  onSuccess: () => {
-                    router.push("/");
-                  },
-                },
-              });
+            onClick={async () => {
+              await signOut();
+              await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+              router.push("/");
             }}
           >
             Sign Out

@@ -1,16 +1,19 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { useState } from "react";
+import { getServerSession } from "@/lib/get-session";
 
-import SignInForm from "@/components/sign-in-form";
-import SignUpForm from "@/components/sign-up-form";
+import { LoginForms } from "./login-forms";
 
-export default function LoginPage() {
-  const [showSignIn, setShowSignIn] = useState(false);
+export default async function LoginPage() {
+  const session = await getServerSession();
 
-  return showSignIn ? (
-    <SignInForm onSwitchToSignUp={() => setShowSignIn(false)} />
-  ) : (
-    <SignUpForm onSwitchToSignIn={() => setShowSignIn(true)} />
+  if (session?.user) {
+    redirect("/dashboard");
+  }
+
+  return (
+    <div className="flex min-h-[calc(100svh-3.5rem)] items-center justify-center bg-gradient-to-b from-secondary/15 via-transparent to-primary/10 px-4 py-10">
+      <LoginForms />
+    </div>
   );
 }

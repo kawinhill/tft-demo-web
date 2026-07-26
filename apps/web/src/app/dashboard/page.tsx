@@ -1,17 +1,12 @@
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { authClient } from "@/lib/auth-client";
+import { ColorBlockHero } from "@/components/color-block-hero";
+import { getServerSession } from "@/lib/get-session";
 
 import Dashboard from "./dashboard";
 
 export default async function DashboardPage() {
-  const session = await authClient.getSession({
-    fetchOptions: {
-      headers: await headers(),
-      throw: true,
-    },
-  });
+  const session = await getServerSession();
 
   if (!session?.user) {
     redirect("/login");
@@ -19,8 +14,12 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <h1>Dashboard</h1>
-      <p>Welcome {session.user.name}</p>
+      <ColorBlockHero
+        tone="maroon"
+        eyebrow="Welcome back"
+        title={session.user.name}
+        description="Here's where things stand with your alumni profile."
+      />
       <Dashboard session={session} />
     </div>
   );

@@ -1,4 +1,5 @@
 import { useForm } from "@tanstack/react-form";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@tft-demo-web/ui/components/button";
 import { Input } from "@tft-demo-web/ui/components/input";
 import { Label } from "@tft-demo-web/ui/components/label";
@@ -6,13 +7,14 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import z from "zod";
 
-import { authClient } from "@/lib/auth-client";
+import { sessionQueryKey, signUpEmail, useSession } from "@/lib/auth-client";
 
 import Loader from "./loader";
 
 export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () => void }) {
   const router = useRouter();
-  const { isPending } = authClient.useSession();
+  const queryClient = useQueryClient();
+  const { isPending } = useSession();
 
   const form = useForm({
     defaultValues: {
@@ -21,22 +23,14 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
       name: "",
     },
     onSubmit: async ({ value }) => {
-      await authClient.signUp.email(
-        {
-          email: value.email,
-          password: value.password,
-          name: value.name,
-        },
-        {
-          onSuccess: () => {
-            router.push("/dashboard");
-            toast.success("Sign up successful");
-          },
-          onError: (error) => {
-            toast.error(error.error.message || error.error.statusText);
-          },
-        },
-      );
+      try {
+        await signUpEmail({ email: value.email, password: value.password, name: value.name });
+        await queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+        router.push("/dashboard");
+        toast.success("Sign up successful");
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Sign up failed");
+      }
     },
     validators: {
       onSubmit: z.object({
@@ -52,7 +46,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
   }
 
   return (
-    <div className="mx-auto w-full mt-10 max-w-md p-6">
+    <div className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-lg">
       <h1 className="mb-6 text-center text-3xl font-bold">Create Account</h1>
 
       <form
@@ -143,11 +137,7 @@ export default function SignUpForm({ onSwitchToSignIn }: { onSwitchToSignIn: () 
       </form>
 
       <div className="mt-4 text-center">
-        <Button
-          variant="link"
-          onClick={onSwitchToSignIn}
-          className="text-indigo-600 hover:text-indigo-800"
-        >
+        <Button variant="link" onClick={onSwitchToSignIn}>
           Already have an account? Sign In
         </Button>
       </div>

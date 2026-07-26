@@ -1,35 +1,69 @@
+import { useQuery } from "@tanstack/react-query";
 import { env } from "@tft-demo-web/env/web";
-import { createAuthClient } from "better-auth/react";
 
-function getServerUrl(url: string) {
-  const normalized = url.endsWith("/") ? url.slice(0, -1) : url;
+import { getServerUrl } from "./server-url";
 
-  if (!normalized.startsWith("/")) {
-    return normalized;
-  }
-
-  if (typeof window !== "undefined") {
-    return `${window.location.origin}${normalized}`;
-  }
-
-  const processEnv = (
-    globalThis as {
-      process?: { env?: Record<string, string | undefined> };
-    }
-  ).process?.env;
-  const vercelUrl =
-    processEnv?.VERCEL_ENV === "production"
-      ? (processEnv?.VERCEL_PROJECT_PRODUCTION_URL ?? processEnv?.VERCEL_URL)
-      : (processEnv?.VERCEL_URL ?? processEnv?.VERCEL_PROJECT_PRODUCTION_URL);
-  if (vercelUrl) {
-    const origin = vercelUrl.startsWith("http") ? vercelUrl : `https://${vercelUrl}`;
-    return `${origin}${normalized}`;
-  }
-
-  return `http://localhost:3000${normalized}`;
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
 }
-export const authClient = createAuthClient({
-  // better-auth derives its route-matching base from this URL's path, so the
-  // public auth path must equal the server-side mount (/api/auth everywhere)
-  baseURL: new URL("/api/auth", getServerUrl(env.NEXT_PUBLIC_SERVER_URL)).toString(),
-});
+export interface Session {
+  user: SessionUser;
+}
+
+export const sessionQueryKey = ["auth", "session"] as const;
+
+function authUrl(path: string) {
+  return `${getServerUrl(env.NEXT_PUBLIC_SERVER_URL)}/api/auth${path}`;
+}
+
+async function parseErrorMessage(res: Response, fallback: string) {
+  const body = await res.json().catch(() => null);
+  return (body as { message?: string } | null)?.message ?? fallback;
+}
+
+export async function fetchSession(): Promise<Session | null> {
+  const res = await fetch(authUrl("/session"), { credentials: "include" });
+  if (!res.ok) return null;
+  return (await res.json()) as Session | null;
+}
+
+export function useSession() {
+  const query = useQuery({
+    queryKey: sessionQueryKey,
+    queryFn: fetchSession,
+    staleTime: 5 * 60_000,
+  });
+  return { data: query.data ?? null, isPending: query.isFetching && query.data === undefined };
+}
+
+export async function signInEmail(input: { email: string; password: string }): Promise<Session> {
+  const res = await fetch(authUrl("/sign-in"), {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await parseErrorMessage(res, "Sign in failed"));
+  return (await res.json()) as Session;
+}
+
+export async function signUpEmail(input: {
+  email: string;
+  password: string;
+  name: string;
+}): Promise<Session> {
+  const res = await fetch(authUrl("/sign-up"), {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) throw new Error(await parseErrorMessage(res, "Sign up failed"));
+  return (await res.json()) as Session;
+}
+
+export async function signOut(): Promise<void> {
+  await fetch(authUrl("/sign-out"), { method: "POST", credentials: "include" });
+}
